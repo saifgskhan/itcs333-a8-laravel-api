@@ -3,34 +3,70 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ItemController extends Controller
 {
-    // TODO: implement the five REST actions per the README contract.
-
-    public function index()
+    private function rules(): array
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        return [
+            'name'  => ['required', 'string', 'max:255'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['sometimes', 'integer', 'min:0'],
+        ];
     }
 
-    public function store(Request $request)
+    private function notFound(): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        return response()->json(['error' => 'not found'], 404);
     }
 
-    public function show(string $id)
+    public function index(): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        return response()->json(['data' => Item::orderBy('id')->get()]);
     }
 
-    public function update(Request $request, string $id)
+    public function store(Request $request): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        $data = $request->validate($this->rules());
+        $item = Item::create($data);
+
+        return response()->json(['data' => $item], 201);
     }
 
-    public function destroy(string $id)
+    public function show(string $id): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        $item = Item::find($id);
+        if (!$item) {
+            return $this->notFound();
+        }
+
+        return response()->json(['data' => $item]);
+    }
+
+    public function update(Request $request, string $id): JsonResponse
+    {
+        $item = Item::find($id);
+        if (!$item) {
+            return $this->notFound();
+        }
+
+        $data = $request->validate($this->rules());
+        $item->update($data);
+
+        return response()->json(['data' => $item]);
+    }
+
+    public function destroy(string $id): JsonResponse
+    {
+        $item = Item::find($id);
+        if (!$item) {
+            return $this->notFound();
+        }
+
+        $item->delete();
+
+        return response()->json(['deleted' => true]);
     }
 }
